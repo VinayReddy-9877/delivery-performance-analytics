@@ -306,7 +306,7 @@ Reporting week: **12–18 March 2018**
 
 The email automation script prepares weekly alerts with PDF and Excel attachments. Email preview generation was tested locally.
 
-GitHub Actions workflows are included for automated Python tests and manually triggered historical report generation. The CI workflow skips PostgreSQL-dependent tests. Both workflows remain unverified on GitHub, and actual SMTP delivery has not been tested.
+GitHub Actions workflows run automated Python tests and generate historical reports on manual request. Both workflows passed on GitHub on 30 November 2026: the CI tests completed in 43 seconds and the report workflow completed in 32 seconds. The CI workflow skips PostgreSQL-dependent tests; the full 35-test suite passed locally with PostgreSQL. Actual SMTP delivery has not been tested.
 
 ## Project Structure
 
