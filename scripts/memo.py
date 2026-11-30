@@ -5,18 +5,19 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle
 
-def write_memo(result, file):
+def write_memo(result, file, details=None):
+    details = details or {}
 
     kpis = result["kpis"]
     lane = result["priority"]
     episode = result["episode"]
     distance = result["distance"]
 
-    name = lane["lane"].replace(" → ", " to ")
+    name = lane["lane"].replace(" \u2192 ", " to ")
 
     # Report formatting
     body = ParagraphStyle(
-        "Body", fontSize=10, leading=13, spaceAfter=6
+        "Body", fontSize=10, leading=12, spaceAfter=5
     )
 
     title = ParagraphStyle(
@@ -26,13 +27,13 @@ def write_memo(result, file):
 
     heading = ParagraphStyle(
         "Heading", parent=body,
-        fontName="Helvetica-Bold", spaceBefore=9
+        fontName="Helvetica-Bold", spaceBefore=6
     )
 
     content = [
         Paragraph("Delivery Performance | Operations Brief", title),
         Paragraph(
-            f"<b>Priority:</b> Investigate sustained delivery delays on {name}.",
+            f"<b>Priority:</b> Review the historical delay period on {name}.",
             body
         )
     ]
@@ -81,7 +82,7 @@ def write_memo(result, file):
                 f"{episode['scenario_excess']:,.0f} orders"
             ],
             [
-                "Late-order merchandise value",
+                "Delay-period late merchandise value",
                 f"BRL {during['late_gmv']:,.0f} (not revenue loss)"
             ]
         ])
@@ -103,66 +104,98 @@ def write_memo(result, file):
         ("FONTSIZE", (0, 0), (-1, -1), 9),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1),
          [colors.white, colors.whitesmoke]),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
-        ("TOPPADDING", (0, 0), (-1, -1), 7)
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 5)
     ]))
 
     content.append(table)
 
-    # Explain changes in delivery performance
+    content.append(Paragraph("What changed", heading))
     if episode:
+        content.append(Paragraph(
+            f"Average delivery time rose from {outside['actual_days']:.1f} to "
+            f"{during['actual_days']:.1f} days; promised time moved from "
+            f"{outside['promise_days']:.1f} to {during['promise_days']:.1f} days.", body
+        ))
 
-        content.extend([
-            Paragraph("What changed", heading),
+    sellers = details.get("sellers")
+    if sellers and lane["orders"] and lane["late_orders"]:
+        order_share = sellers["top5_orders"] / lane["orders"]
+        late_share = sellers["top5_late"] / lane["late_orders"]
+        top_n = min(5, sellers["seller_count"])
+        content.append(Paragraph(
+            f"Among {sellers['seller_count']:,} sellers, the top {top_n} by late "
+            f"orders accounted for {order_share:.1%} of orders and {late_share:.1%} "
+            "of late orders on the route.", body
+        ))
 
-            Paragraph(
-                f"Average delivery time increased from "
-                f"{outside['actual_days']:.1f} to "
-                f"{during['actual_days']:.1f} days during the delay period. "
-                f"Promised time changed from {outside['promise_days']:.1f} "
-                f"to {during['promise_days']:.1f} days. "
-                f"The five sellers with the most late orders accounted for "
-                f"{episode['top5_late']:,} of "
-                f"{lane['late_orders']:,.0f} late orders on the lane. "
-                "Check carrier handoff dates to separate handling "
-                "from transit time.",
-                body
-            )
-        ])
+    handoff = details.get("carrier_handoff")
+    handoff_available = (
+        handoff is not None and handoff["valid_timeline_orders"].gt(0).all()
+    )
+    if handoff_available:
+        periods = handoff.set_index("period")
+        before = periods.loc["Outside"]
+        after = periods.loc["During"]
+        transit_change = (after["avg_carrier_to_customer_days"]
+                          - before["avg_carrier_to_customer_days"])
+        actual_change = after["avg_actual_days"] - before["avg_actual_days"]
+        share = transit_change / actual_change if actual_change > 0 else None
+        contribution = (
+            f"Transit accounted for {share:.0%} of the increase. "
+            if share is not None and 0 <= share <= 1 else ""
+        )
+        content.append(Paragraph(
+            f"Carrier-to-customer time changed from {before['avg_carrier_to_customer_days']:.1f} "
+            f"to {after['avg_carrier_to_customer_days']:.1f} days; purchase-to-handoff "
+            f"time changed from {before['avg_purchase_to_handoff_days']:.1f} to "
+            f"{after['avg_purchase_to_handoff_days']:.1f} days "
+            f"({int(handoff['valid_timeline_orders'].sum()):,} valid timelines). "
+            + contribution + "This identifies where time changed, not its cause.", body
+        ))
 
-    # Business recommendations
+    reviews = details.get("review_scores_by_delay")
+    review_available = False
+    if reviews is not None:
+        scores = reviews.set_index("delay_group")
+        ontime = scores.loc["On time or early"]
+        late = scores.loc["All late"]
+        review_available = ontime["reviewed_orders"] > 0 and late["reviewed_orders"] > 0
+        if review_available:
+            content.append(Paragraph(
+                f"Across assessed orders with reviews, late orders averaged "
+                f"{late['avg_review_score']:.2f}/5 versus {ontime['avg_review_score']:.2f}/5 "
+                "for on-time orders. This is an association, not a causal estimate.", body
+            ))
+
     content.extend([
         Paragraph("Recommended action", heading),
-
         Paragraph(
-            "<b>Logistics operations:</b> Escalate on the second "
-            "consecutive qualifying week for a cross-state lane "
-            "with at least 50 deliveries, 15 late orders and twice "
-            "the earlier same-state late rate. "
-            "Check handoff and carrier records. "
-            "Track the weekly late rate against the threshold.",
-            body
+            "Review carrier and shipment records for the affected period. "
+            "Escalate on the second consecutive qualifying week for cross-state routes "
+            "with at least 50 deliveries, 15 late orders and twice the earlier "
+            "same-state late rate. Prioritise communication with delayed customers.", body
         ),
-
-        Paragraph(
-            "<b>Customer operations:</b> Review satisfaction scores "
-            "and cancelled or undelivered orders using the "
-            "original source tables.",
-            body
-        ),
-
         Paragraph("Scope and limitations", heading),
-
         Paragraph(
-            f"Historical delivered-status orders with item records; "
-            f"{kpis['unassessed_in_extract']:,} orders have no assessable "
-            "outcome. Lane comparisons use single-seller orders. "
-            "Distance is estimated from ZIP coordinates. "
-            "Benchmark excess is a scenario, not proven savings. "
-            "Handoff, review and cancellation results are not included here.",
-            body
+            f"Historical delivered-status orders with items; "
+            f"{kpis['unassessed_in_extract']:,} unassessed. Route comparisons use "
+            "single-seller orders and approximate ZIP-based distances. "
+            "Excess late orders are a benchmark comparison, not proven savings. "
+            "Cancelled and undelivered orders are outside this memo's scope.", body
         )
     ])
+
+    if not handoff_available or not review_available:
+        missing = []
+        if not handoff_available:
+            missing.append("carrier handoff")
+        if not review_available:
+            missing.append("customer reviews")
+        content.append(Paragraph(
+            "Not included: " + " and ".join(missing)
+            + ". Original source data and suitable records are required.", body
+        ))
 
     # Save the PDF
     pdf = SimpleDocTemplate(
@@ -175,6 +208,3 @@ def write_memo(result, file):
     )
 
     pdf.build(content)
-
-
-    

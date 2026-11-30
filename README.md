@@ -1,6 +1,6 @@
 # Delivery Performance Analytics & Reporting Automation
 
-An end-to-end Data Analytics project using Python, PostgreSQL and Excel to investigate e-commerce delivery delays, identify underperforming shipping routes, analyse customer satisfaction and automate weekly operational reports.
+An independent data analytics project using Python, PostgreSQL and Excel to investigate delivery delays, compare shipping routes, analyse customer reviews and generate weekly operational reports.
 
 The project uses historical order data from Olist, a Brazilian e-commerce marketplace, covering 2016–2018.
 
@@ -16,7 +16,20 @@ This project addresses five business questions:
 - At which stage of the delivery process did delays increase?
 - How can an operations team monitor recurring delivery problems through weekly reports?
 
+## Summary of Findings
+
+- Analysed 96,478 orders: 6,534 deliveries were late (6.77%), associated with BRL 985,924.34 in merchandise value.
+- São Paulo to Rio de Janeiro (SP → RJ) recorded a 31.50% late-delivery rate during November 2017–March 2018, compared with 4.56% outside that period. Approximately 94% of the increase in delivery time among orders with valid timestamps occurred after carrier handoff.
+- Late orders averaged 2.27/5 in customer reviews versus 4.29/5 for on-time orders. Revised escalation rules reduced flagged weeks from 34 to 5 across 42 historical weeks.
+
 ## Key Performance Indicators
+
+### Metric Definitions
+
+- **Late delivery:** The actual delivery calendar date is after the promised delivery calendar date. Delivery on the promised date is on time. Orders without assessable delivery dates are excluded from the rate denominator.
+- **Benchmark:** The late-delivery rate of assessed same-state, single-seller orders (4.56% across the historical dataset).
+- **Excess late deliveries:** Observed late orders minus (assessed route orders × benchmark rate). This is a ranking aid, not a savings estimate.
+- **Merchandise value:** Sum of item prices, excluding freight charges.
 
 | Metric | Result |
 |---|---:|
@@ -72,7 +85,7 @@ The analysis identified a five-month period of poor delivery performance on the 
 | Average actual delivery time | 23.21 days | 12.49 days |
 | Average promised delivery time | 26.02 days | 26.59 days |
 
-During this period, actual delivery time increased by approximately 10.72 days, while promised delivery time changed by less than one day.
+During this period, actual delivery time increased by approximately 10.72 days, while promised delivery time changed by less than one day. The period accounted for essentially all 780 excess late deliveries on the route against the historical same-state benchmark. Outside the period, the route matched that benchmark when rounded to two decimal places (4.56%).
 
 ### 3. Most of the additional delivery time occurred after carrier handoff
 
@@ -85,9 +98,11 @@ Delivery timestamps were used to separate purchase-to-carrier time from carrier-
 
 Carrier-to-customer time increased by approximately 10.04 days, accounting for around 94% of the increase in average delivery time among orders with valid timestamps.
 
-The five sellers with the most late deliveries accounted for only 16.4% of late orders on the priority route.
+Across the full history of the SP → RJ route, the five sellers with the most late deliveries, among 1,002 sellers, accounted for 11.95% of assessed orders (962 of 8,048) and 16.39% of late orders (188 of 1,147). Most late deliveries occurred across the remaining sellers.
 
 These findings suggest that the post-handoff delivery process requires further investigation. The available data does not establish which carrier, seller or operational issue caused the delays.
+
+[Carrier handoff summary (CSV)](report/tables/carrier_handoff.csv)
 
 ### 4. Longer delivery delays were associated with lower customer review scores
 
@@ -103,19 +118,21 @@ Late deliveries received an average review score 2.02 points lower than on-time 
 
 This is an observed association. Other factors, including product quality and customer service, may also influence review scores.
 
+[Review scores by delay (CSV)](report/tables/review_scores_by_delay.csv)
+
 ## Business Recommendations
 
 | Finding | Recommended action |
 |---|---|
-| SP → RJ contributed 17.55% of all late deliveries | Prioritise this route for operational review |
-| Carrier-to-customer time increased by 10.04 days | Investigate transit delays, shipment tracking and carrier capacity |
+| Almost all of the SP → RJ excess late deliveries occurred during November 2017–March 2018 | Review shipment and carrier records for the affected period; use two-week escalation alerts to monitor recurring issues rather than treating the route as permanently underperforming |
+| Carrier-to-customer time increased by 10.04 days, accounting for approximately 94% of the increase in delivery duration among orders with valid timestamps | Investigate transit operations, shipment tracking and carrier capacity |
 | Delays were distributed across multiple sellers | Review route-level operations alongside individual seller performance |
 | Review scores declined as delays increased | Prioritise communication and customer support for delayed orders |
 | Weekly flags occurred frequently under the original rule | Apply volume thresholds and recurring-delay conditions before escalation |
 
 ## Dataset
 
-**Source:** [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/olistbr/brazilian-ecommerce/home/)
+**Source:** [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
 
 **Period:** 2016–2018
 
@@ -135,7 +152,7 @@ The dataset contains anonymised commercial records from multiple Brazilian marke
 | Geolocation | 1,000,163 |
 | Product category translations | 71 |
 
-The raw dataset is excluded from version control. Prepared datasets contain cleaned and transformed records derived from the original Olist data.
+The raw dataset is excluded from version control. Prepared datasets contain cleaned and transformed records derived from the original Olist data. The bundled prepared files support delivery KPIs, route analysis and weekly alerts. Carrier handoff, review-score and order-status analyses (notebooks 03–04 and SQL queries 14–16) also require original Olist files in `data/raw/`.
 
 ## Data Cleaning and Preparation
 
@@ -232,7 +249,7 @@ The workbook uses Excel formulas, SUMIFS, conditional formatting, charts and str
 
 ## Reporting Automation
 
-The reporting scripts generate an Excel workbook, PDF business memo, HTML weekly report, charts and analytical tables for a selected historical reporting week.
+The reporting scripts generate an Excel workbook, PDF business memo, HTML weekly report, charts and analytical tables for a selected historical reporting week, with an email-ready brief.
 
 ### Weekly alert rules
 
@@ -259,7 +276,7 @@ The original and revised alert rules were evaluated across 42 historical weeks.
 
 The revised rule generated six route alerts across five weeks.
 
-This reduced the frequency of operational review flags. Alert accuracy and false-positive rates cannot be established without independently labelled delivery incidents.
+This reduced the frequency of operational review flags. The consecutive-week rule introduces a detection delay and can miss isolated spikes. Alert accuracy and false-positive rates cannot be established without independently labelled delivery incidents.
 
 [Backtesting results](analysis/weekly_alert_backtest.csv)
 
@@ -289,7 +306,7 @@ Reporting week: **12–18 March 2018**
 
 The email automation script prepares weekly alerts with PDF and Excel attachments. Email preview generation was tested locally.
 
-A manually triggered GitHub Actions workflow is included for historical report generation. GitHub Actions execution and actual SMTP delivery have not been tested.
+GitHub Actions workflows are included for automated Python tests and manually triggered historical report generation. The CI workflow skips PostgreSQL-dependent tests. Both workflows remain unverified on GitHub, and actual SMTP delivery has not been tested.
 
 ## Project Structure
 
@@ -324,10 +341,68 @@ delivery-performance-analytics/
 │   ├── 04_analysis/
 │   └── 05_quality/
 ├── tests/
+├── .gitattributes
 ├── .gitignore
+├── LICENSE
 ├── README.md
 └── requirements.txt
 ```
+
+## Testing and Validation
+
+The complete automated test suite passed locally, including PostgreSQL validation.
+
+```text
+35 passed in 76.29s
+```
+
+Validation covers:
+
+- Data quality and merchandise value reconciliation
+- Delivery KPI calculations
+- Historical benchmark calculations
+- Alert timing and escalation conditions
+- Delay-period analysis
+- Python and PostgreSQL result consistency
+- Excel formulas and missing-value handling
+- Report generation
+
+## Tools and Technologies
+
+| Tool | Application |
+|---|---|
+| Python | Data preparation, analysis and report automation |
+| Pandas | Data cleaning, joins, grouping and transformation |
+| NumPy | Numerical calculations and distance estimation |
+| PostgreSQL | Analytical queries and data reconciliation |
+| Excel | Operational reporting, formulas and charts |
+| Jupyter Notebook | Exploratory and statistical analysis |
+| Matplotlib | Data visualisation |
+| XlsxWriter | Automated Excel workbook generation |
+| ReportLab | PDF business memo generation |
+| Pytest | Automated testing |
+| GitHub Actions | Python test and historical report workflows |
+
+## Limitations
+
+- The dataset contains historical records from 2016–2018 and does not represent current delivery performance.
+- Estimated shipping distances are straight-line distances, not actual road or carrier-route distances.
+- Multi-seller orders cannot always be assigned to a single seller-to-customer shipping route.
+- Merchandise value represents item prices excluding freight charges. Merchandise value associated with late deliveries is not a confirmed financial loss.
+- Excess late deliveries are benchmark-based estimates, not proven preventable delays or achieved business savings.
+- Carrier handoff timestamps identify where additional time occurred but do not establish the cause of delays.
+- Customer review comparisons identify associations rather than causal relationships.
+- Weekly alerts monitor completed deliveries and are not predictions of future delivery delays.
+
+## Data Attribution
+
+This is an independent portfolio project based on the publicly available Brazilian E-Commerce Public Dataset by Olist.
+
+The original dataset is credited to Olist and distributed under the CC BY-NC-SA 4.0 licence. Prepared datasets contain modifications derived from the original data and remain subject to the applicable licence conditions.
+
+The project code is licensed under the [MIT License](LICENSE). The original Olist dataset and its prepared derivatives remain subject to [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), including attribution, noncommercial and share-alike conditions.
+
+This project was not commissioned by or developed in partnership with Olist.
 
 ## How to Run the Project
 
@@ -425,57 +500,3 @@ For the complete test suite, including PostgreSQL validation, configure `DATABAS
 $env:RUN_DB_TESTS = "1"
 python -m pytest -q
 ```
-
-## Testing and Validation
-
-The complete automated test suite passed locally, including PostgreSQL validation.
-
-```text
-35 passed in 80.19s
-```
-
-Validation covers:
-
-- Data quality and merchandise value reconciliation
-- Delivery KPI calculations
-- Historical benchmark calculations
-- Alert timing and escalation conditions
-- Delay-period analysis
-- Python and PostgreSQL result consistency
-- Excel formulas and missing-value handling
-- Report generation
-
-## Tools and Technologies
-
-| Tool | Application |
-|---|---|
-| Python | Data preparation, analysis and report automation |
-| Pandas | Data cleaning, joins, grouping and transformation |
-| NumPy | Numerical calculations and distance estimation |
-| PostgreSQL | Analytical queries and data reconciliation |
-| Excel | Operational reporting, formulas and charts |
-| Jupyter Notebook | Exploratory and statistical analysis |
-| Matplotlib | Data visualisation |
-| XlsxWriter | Automated Excel workbook generation |
-| ReportLab | PDF business memo generation |
-| Pytest | Automated testing |
-| GitHub Actions | Historical report generation workflow |
-
-## Limitations
-
-- The dataset contains historical records from 2016–2018 and does not represent current delivery performance.
-- Estimated shipping distances are straight-line distances, not actual road or carrier-route distances.
-- Multi-seller orders cannot always be assigned to a single seller-to-customer shipping route.
-- Merchandise value represents item prices excluding freight charges. Merchandise value associated with late deliveries is not a confirmed financial loss.
-- Excess late deliveries are benchmark-based estimates, not proven preventable delays or achieved business savings.
-- Carrier handoff timestamps identify where additional time occurred but do not establish the cause of delays.
-- Customer review comparisons identify associations rather than causal relationships.
-- Weekly alerts monitor completed deliveries and are not predictions of future delivery delays.
-
-## Data Attribution
-
-This is an independent portfolio project based on the publicly available Brazilian E-Commerce Public Dataset by Olist.
-
-The original dataset is credited to Olist and distributed under the CC BY-NC-SA 4.0 licence. Prepared datasets contain modifications derived from the original data and remain subject to the applicable licence conditions.
-
-This project was not commissioned by or developed in partnership with Olist.
