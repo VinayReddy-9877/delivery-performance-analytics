@@ -1,0 +1,79 @@
+
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Olist Delivery Performance</title>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                max-width: 1000px;
+                margin: 30px auto;
+                padding: 20px;
+                line-height: 1.6;
+                color: #263746;
+            }
+            h1, h2 { color: #193B53; }
+            table { width: 100%; border-collapse: collapse; }
+            th, td { padding: 10px; border: 1px solid #ddd; text-align: left; }
+            th { background: #193B53; color: white; }
+            img { max-width: 100%; height: auto; }
+        </style>
+    </head>
+    <body>
+        <h1>Delivery Performance Report</h1>
+        <p>Identify shipping lanes with the most excess late orders.</p>
+    <p>Historical week of 2018-03-12</p><h2>Weekly Delivery Performance</h2><table><tr><th>Metric</th><th>Value</th></tr><tr><td>Week beginning</td><td>2018-03-12</td></tr><tr><td>Completed deliveries</td><td>1,471</td></tr><tr><td>Late deliveries</td><td>182</td></tr><tr><td>Late rate</td><td>12.4%</td></tr><tr><td>Earlier same-state rate</td><td>3.5%</td></tr><tr><td>Flagged lanes</td><td>1</td></tr></table>
+        <p>Flagged lanes: SP → RJ</p>
+        <p>Weekly metrics use completed single-seller deliveries.
+        Alerts detect delays after delivery, not at purchase time.</p>
+        <img src="figures/weekly_lane_trend.png" alt="Weekly late rate">
+        <table><tr><th>Lane</th><th>Completed</th><th>Late</th><th>Late rate</th></tr><tr><td>SP → SP</td><td>442</td><td>41</td><td>9.3%</td></tr><tr><td>SP → RJ</td><td>93</td><td>41</td><td>44.1%</td></tr><tr><td>SP → MG</td><td>106</td><td>11</td><td>10.4%</td></tr><tr><td>SP → SC</td><td>39</td><td>9</td><td>23.1%</td></tr><tr><td>SP → BA</td><td>41</td><td>8</td><td>19.5%</td></tr><tr><td>SP → GO</td><td>36</td><td>8</td><td>22.2%</td></tr><tr><td>SP → PR</td><td>59</td><td>7</td><td>11.9%</td></tr><tr><td>SP → RS</td><td>64</td><td>6</td><td>9.4%</td></tr></table>
+        <p>The historical analysis below uses the full dataset,
+        including records after the selected week.</p>
+        <h2>Historical Delivery Performance</h2><table><tr><th>Metric</th><th>Value</th></tr><tr><td>Total orders</td><td>96,478</td></tr><tr><td>Assessed deliveries</td><td>96,470</td></tr><tr><td>Late orders</td><td>6,534</td></tr><tr><td>Late-delivery rate</td><td>6.8%</td></tr><tr><td>Total GMV</td><td>BRL 13,221,498.11</td></tr><tr><td>Late-order GMV</td><td>BRL 985,924.34</td></tr></table>
+    <h2>Priority Lane: SP → RJ</h2>
+
+    <p>1,147 of 8,048 assessed orders
+    were late (14.3%).</p>
+
+    <p>Same-state benchmark: 4.6%.
+    Excess late orders: 780.</p>
+
+    <p>Other cross-state lanes: 7.2%.
+    Excess against this benchmark: 567.</p>
+    <h2>Delay Period: 2017-11 to 2018-03</h2><table><tr><th>Metric</th><th>During</th><th>Outside</th></tr><tr><td>Late rate</td><td>31.5%</td><td>4.6%</td></tr><tr><td>Actual delivery time</td><td>23.2 days</td><td>12.5 days</td></tr><tr><td>Promised delivery time</td><td>26.0 days</td><td>26.6 days</td></tr></table>
+        <p>Estimated excess at the outside-period late rate:
+        780 orders.</p>
+
+        <p>Late-order merchandise value: BRL 119,892.</p>
+
+        <p>Check carrier handoff dates to separate handling and transit time.</p>
+        
+        <h2>Distance Comparison</h2>
+        <p>Excess late orders: 720,
+        based on 8,021 matched orders.
+        Orders excluded: 27.</p>
+        
+    <img src="figures/priority_lane_by_month.png" alt="Priority lane trend">
+
+    <h2>Shipping Lane Ranking</h2>
+    <img src="figures/lane_excess.png" alt="Excess late orders by lane">
+    <table><tr><th>Lane</th><th>Assessed</th><th>Late</th><th>Late rate</th><th>Excess late</th></tr><tr><td>SP → RJ</td><td>8,048</td><td>1,147</td><td>14.3%</td><td>780</td></tr><tr><td>SP → BA</td><td>2,278</td><td>297</td><td>13.0%</td><td>193</td></tr><tr><td>SP → SC</td><td>2,306</td><td>222</td><td>9.6%</td><td>117</td></tr><tr><td>SP → ES</td><td>1,444</td><td>180</td><td>12.5%</td><td>114</td></tr><tr><td>SP → CE</td><td>961</td><td>133</td><td>13.8%</td><td>89</td></tr><tr><td>SP → RS</td><td>3,540</td><td>238</td><td>6.7%</td><td>77</td></tr><tr><td>PR → RJ</td><td>951</td><td>117</td><td>12.3%</td><td>74</td></tr><tr><td>SP → MA</td><td>486</td><td>93</td><td>19.1%</td><td>71</td></tr></table><h2>Recommended Actions</h2><table><tr><th>Owner</th><th>Trigger</th><th>Action</th><th>KPI</th></tr><tr><td>Logistics operations</td><td>Two consecutive cross-state delivery weeks with 50+ deliveries, 15+ late orders and at least twice the earlier same-state rate.</td><td>Check handoff and carrier records. Escalate once per streak.</td><td>Weekly late rate and count</td></tr><tr><td>Customer operations</td><td>Original reviews and order statuses available</td><td>Compare review scores by delay and investigate undelivered orders.</td><td>Review score, cancellation rate and non-delivery rate</td></tr></table>
+    <h2>Data and Limitations</h2>
+
+    <p>Source: Olist e-commerce dataset (2016–2018).</p>
+
+    <p>The prepared dataset contains delivered-status orders with item records.
+    8 orders could not be assessed for lateness.
+    Multi-seller orders are excluded from lane analysis.</p>
+
+    <p>Excess late orders are a benchmark comparison, not a causal estimate
+    or guaranteed savings. Late-order GMV is not confirmed revenue loss.</p>
+
+    <p>Weekly reports use historical data, not a live delivery feed.</p>
+
+    </body>
+    </html>
+    

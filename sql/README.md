@@ -1,6 +1,6 @@
 # SQL questions
 
-The scripts run on PostgreSQL 16. The loader creates staging views, clean views, `analytics.fact_orders`, and `analytics.seller_scorecard`, then executes every business query and the reconciliation check.
+The scripts run on PostgreSQL 16. The loader creates staging views, clean views, `analytics.fact_orders`, and `analytics.seller_scorecard`, then executes the available business queries and the reconciliation check. Use a dedicated project database; the loader replaces its raw and analytics objects.
 
 | Business question | SQL technique | File |
 |---|---|---|
@@ -14,11 +14,21 @@ The scripts run on PostgreSQL 16. The loader creates staging views, clean views,
 | How many orders missed by 1–3, 4–9, and 10+ days? | date arithmetic, conditional aggregates | `04_analysis/08_late_miss_severity.sql` |
 | Which lane/month has the greatest excess against the same-state rate? | CTE benchmark, grouped comparison | `04_analysis/09_lane_excess_by_month.sql` |
 
+| What are the overall delivery KPIs? | `COUNT`, `FILTER`, `NULLIF` | `04_analysis/10_delivery_kpis.sql` |
+| When did the priority lane deteriorate? | CTEs, gaps-and-islands, conditional aggregation | `04_analysis/11_lane_delay_episode.sql` |
+| Does distance explain the lane gap? | `CASE`, grouped benchmarks, `LEFT JOIN` | `04_analysis/12_distance_adjusted_benchmark.sql` |
+| How concentrated are late orders among sellers? | `ROW_NUMBER`, cumulative `SUM OVER` | `04_analysis/13_seller_concentration.sql` |
+| Did handling or transit time increase? | date arithmetic, conditional averages | `04_analysis/14_carrier_handoff.sql` |
+| How do review scores vary with delay? | pre-aggregation, `LEFT JOIN`, window baseline | `04_analysis/15_review_scores_by_delay.sql` |
+| How many orders were cancelled or undelivered? | status aggregation, window total | `04_analysis/16_order_status.sql` |
+
+Queries 14–16 use original CSV columns from `data/raw/`, which the loader imports when available. Otherwise those queries are explicitly skipped. Queries 1–13 use the prepared extract. Run the numbered files individually in pgAdmin after the loader creates the tables; each file returns one result set.
+
 `05_quality/01_reconciliation.sql` checks fact-row uniqueness and merchandise allocation.
 
-To run every file after loading the database:
+Create a local PostgreSQL database (for example, `olist`). The report command loads the CSVs and executes every SQL file. In PowerShell, set your own connection string:
 
 ```powershell
-$env:DATABASE_URL="postgresql://olist:olist@localhost:5433/olist"
-.\.venv\Scripts\python.exe -m src.delivery_analytics.cli sql-check
+$env:DATABASE_URL="postgresql://olist:YOUR_PASSWORD@localhost:5432/olist"
+.\.venv\Scripts\python.exe -m automation.weekly_report --postgres --out report/runs/sql-check
 ```

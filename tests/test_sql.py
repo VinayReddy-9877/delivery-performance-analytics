@@ -1,24 +1,51 @@
+"""Check SQL files and PostgreSQL query execution."""
+
 import os
-from pathlib import Path
 
 import pytest
 
-from src.delivery_analytics.data import ROOT
+from scripts.data import ROOT
+from scripts.db import check_sql
 
 
-def test_nine_business_queries_are_present():
-    files = sorted((ROOT / 'sql/04_analysis').glob('*.sql'))
-    assert len(files) == 9
-    assert files[-1].name == '09_lane_excess_by_month.sql'
+SQL_DIR = ROOT / "sql/04_analysis"
+
+
+def test_sixteen_business_queries_are_present():
+
+    files = sorted(SQL_DIR.glob("*.sql"))
+
+    assert len(files) == 16
+    assert files[-1].name == "16_order_status.sql"
 
 
 def test_delivery_severity_uses_real_fact_column():
-    sql = (ROOT / 'sql/04_analysis/08_late_miss_severity.sql').read_text()
-    assert 'estimated_date' in sql
-    assert 'estimated_at' not in sql
+
+    query = (SQL_DIR / "08_late_miss_severity.sql").read_text(
+        encoding="utf-8"
+    )
+
+    assert "estimated_date" in query
+    assert "estimated_at" not in query
 
 
-@pytest.mark.skipif(not os.getenv('RUN_DB_TESTS'), reason='Set RUN_DB_TESTS=1 with an available Postgres instance')
+@pytest.mark.skipif(
+    os.getenv("RUN_DB_TESTS") != "1",
+    reason="PostgreSQL testing is not enabled"
+)
 def test_postgres_executes_all_queries():
-    from src.delivery_analytics.db import check_sql
-    assert len(check_sql()) == 9
+
+    results = check_sql()
+
+    executed = {name for name, _ in results}
+
+    required = {
+        file.name
+        for file in SQL_DIR.glob("*.sql")
+        if int(file.name[:2]) <= 13
+    }
+
+    assert required <= executed
+
+
+    

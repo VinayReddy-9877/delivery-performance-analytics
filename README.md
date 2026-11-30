@@ -1,239 +1,481 @@
-﻿# Delivery Performance Analytics
+# Delivery Performance Analytics & Reporting Automation
 
-**Finding the shipping lanes that contribute most to late deliveries — and automating the follow-up.**
+An end-to-end Data Analytics project using Python, PostgreSQL and Excel to investigate e-commerce delivery delays, identify underperforming shipping routes, analyse customer satisfaction and automate weekly operational reports.
 
-[![Tests and PostgreSQL analysis](https://github.com/VinayReddy-9877/delivery-performance-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/VinayReddy-9877/delivery-performance-analytics/actions/workflows/ci.yml)
-[![Historical weekly lane alerts](https://github.com/VinayReddy-9877/delivery-performance-analytics/actions/workflows/weekly_report.yml/badge.svg)](https://github.com/VinayReddy-9877/delivery-performance-analytics/actions/workflows/weekly_report.yml)
+The project uses historical order data from Olist, a Brazilian e-commerce marketplace, covering 2016–2018.
 
-**Python · PostgreSQL · SQL · pandas · Excel · GitHub Actions**
+## Business Problem
 
-**[Live dashboard](https://vinayreddy-9877.github.io/delivery-performance-analytics/)** · **[Sample Excel workbook](report/sample/operations_workbook.xlsx)** · **[One-page operations memo](report/sample/01_insight_memo.pdf)** · **[Sample HTML report](report/sample/weekly_brief.html)** · **[Automated lane alert](https://github.com/VinayReddy-9877/delivery-performance-analytics/issues/1)**
+Late deliveries affect customer satisfaction and expose merchandise value to operational risk. However, an overall late-delivery rate does not explain which shipping routes require attention, when performance deteriorated or where delays occurred.
 
-[![Live delivery performance dashboard — week of November 13, 2017](docs/images/live_dashboard.png)](https://vinayreddy-9877.github.io/delivery-performance-analytics/)
+This project addresses five business questions:
 
-*Published historical weekly dashboard, with delivery KPIs and flagged shipping lanes. [Open the current dashboard](https://vinayreddy-9877.github.io/delivery-performance-analytics/).*
+- Which states and shipping routes contribute the most to late deliveries?
+- Are delivery delays concentrated within specific periods or sellers?
+- Does shipping distance explain poor delivery performance?
+- At which stage of the delivery process did delays increase?
+- How can an operations team monitor recurring delivery problems through weekly reports?
 
-## Business problem
+## Key Performance Indicators
 
-An e-commerce operations team cannot investigate every delayed delivery. It needs to know **which shipping lanes account for the largest number of late orders**, whether the problem is persistent or concentrated in particular periods, and when to investigate an unusual increase.
+| Metric | Result |
+|---|---:|
+| Orders analysed | 96,478 |
+| Order-item records | 110,197 |
+| Assessed deliveries | 96,470 |
+| Late deliveries | 6,534 |
+| Late-delivery rate | 6.77% |
+| On-time delivery rate | 93.23% |
+| Total merchandise value | BRL 13,221,498.11 |
+| Merchandise value of late orders | BRL 985,924.34 |
+| Orders without assessable delivery dates | 8 |
+| Same-state late-delivery benchmark | 4.56% |
 
-I used historical orders from the [Olist Brazilian E-Commerce dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) to answer that question. The project combines order-level analysis, PostgreSQL queries, an Excel scorecard, a management report, and a scheduled historical reporting workflow. The emphasis is on **decision-making and reproducible analysis**, not prediction.
+## Delivery Performance Charts
 
-## Key findings
+![Monthly delivery performance](report/figures/all_months.png)
 
-| Finding | Evidence | Operational takeaway |
-|---|---|---|
-| Overall delivery performance | **6,534 of 96,470 assessed orders (6.77%)** arrived after the promised date | Monitor the count and rate of late deliveries together |
-| Merchandise associated with delays | **BRL 985,924.34** of merchandise GMV was on late orders, out of **BRL 13.22M** overall | Prioritize exposure, but do not treat this value as lost revenue |
-| Highest-volume lane for investigation | **São Paulo → Rio de Janeiro (SP → RJ): 1,147 late out of 8,048 orders (14.3%)** | Investigate the lane with the largest excess late-order count |
-| Benchmark comparison | SP → RJ had about **780 more late orders** than a 4.56% same-state benchmark; approximately **567 more** than a 7.21% *other cross-state* benchmark | The lane remains a priority with a stricter comparison group |
-| Timing matters | SP → RJ reached **42.4% late in March 2018** | Watch for episodic spikes instead of assuming the rate is constant |
+![Shipping route prioritisation](report/figures/lane_excess.png)
 
-**The recommendation:** review SP → RJ by completed-delivery week, investigate the sellers, carriers and periods behind spikes, and test any intervention before estimating financial benefit. The benchmark differences are **descriptive comparisons, not estimates of preventable delays**.
+![Priority route monthly performance](report/figures/priority_lane_by_month.png)
 
-## Analysis charts
+![Weekly shipping route performance](report/figures/weekly_lane_trend.png)
 
-These charts come from the project’s included historical extract. The monthly charts use purchase months; the operational alert chart uses **weeks of completed deliveries** so it does not rely on outcomes that were unknown at purchase time.
+## Key Findings
 
-### 1. SP → RJ: monthly late-delivery rate
+### 1. São Paulo to Rio de Janeiro was the highest-priority shipping route
 
-![SP to RJ late-delivery rate by purchase month](report/sample/figures/sp_rj_by_month.png)
+The SP → RJ route recorded:
 
-*The highest-volume priority lane experienced several spikes, including March 2018; the full-period average hides this variation.*
+| Metric | Result |
+|---|---:|
+| Assessed deliveries | 8,048 |
+| Late deliveries | 1,147 |
+| Late-delivery rate | 14.25% |
+| Contribution to all late deliveries | 17.55% |
+| Total merchandise value | BRL 1,043,423.01 |
+| Merchandise value of late orders | BRL 152,857.51 |
+| Excess late deliveries against same-state benchmark | 780 |
+| Excess late deliveries against distance-adjusted benchmark | 720 |
 
-### 2. Shipping lanes ranked by excess late orders
+The route remained a priority after accounting for approximate shipping distance. The distance-adjusted comparison covered 8,021 deliveries with available distance measurements.
 
-![Shipping lanes ranked by excess late deliveries relative to the benchmark](report/sample/figures/lane_excess.png)
+### 2. Delivery performance deteriorated between November 2017 and March 2018
 
-*Prioritizing by the count of late deliveries above a descriptive benchmark helps focus on operational volume rather than the highest percentage alone.*
+The analysis identified a five-month period of poor delivery performance on the SP → RJ route, based on order purchase month.
 
-### 3. Late-delivery rate across all months
+| Metric | Delay period | Outside delay period |
+|---|---:|---:|
+| Assessed deliveries | 2,895 | 5,153 |
+| Late deliveries | 912 | 235 |
+| Late-delivery rate | 31.50% | 4.56% |
+| Average actual delivery time | 23.21 days | 12.49 days |
+| Average promised delivery time | 26.02 days | 26.59 days |
 
-![Overall historical late-delivery rate by month](report/sample/figures/all_months.png)
+During this period, actual delivery time increased by approximately 10.72 days, while promised delivery time changed by less than one day.
 
-*Monthly volatility is important when interpreting an overall average.*
+### 3. Most of the additional delivery time occurred after carrier handoff
 
-### 4. SP → RJ: completed-delivery weekly trend
+Delivery timestamps were used to separate purchase-to-carrier time from carrier-to-customer time.
 
-![SP to RJ weekly completed-delivery late rates and historical benchmark](report/sample/figures/sp_rj_delivery_weeks.png)
+| Delivery stage | Delay period | Outside delay period |
+|---|---:|---:|
+| Purchase to carrier handoff | 3.84 days | 3.18 days |
+| Carrier handoff to customer | 19.36 days | 9.33 days |
 
-*The operational alert is evaluated after deliveries finish and uses earlier completed deliveries for its baseline.*
+Carrier-to-customer time increased by approximately 10.04 days, accounting for around 94% of the increase in average delivery time among orders with valid timestamps.
 
-See the [methodology and benchmark sensitivity checks](docs/method.md) for definitions, sample rules and limitations.
+The five sellers with the most late deliveries accounted for only 16.4% of late orders on the priority route.
 
-## What the project delivers
+These findings suggest that the post-handoff delivery process requires further investigation. The available data does not establish which carrier, seller or operational issue caused the delays.
 
-| Deliverable | Purpose |
+### 4. Longer delivery delays were associated with lower customer review scores
+
+| Delivery performance | Average review score |
+|---|---:|
+| On time | 4.29 / 5 |
+| Late by 1–3 days | 3.29 / 5 |
+| Late by 4–9 days | 2.01 / 5 |
+| Late by 10 or more days | 1.70 / 5 |
+| All late deliveries | 2.27 / 5 |
+
+Late deliveries received an average review score 2.02 points lower than on-time deliveries.
+
+This is an observed association. Other factors, including product quality and customer service, may also influence review scores.
+
+## Business Recommendations
+
+| Finding | Recommended action |
 |---|---|
-| [Live weekly dashboard](https://vinayreddy-9877.github.io/delivery-performance-analytics/) | Shows completed deliveries, late rates, flagged lanes and historical trend charts |
-| [Excel operations workbook](report/sample/operations_workbook.xlsx) | Includes lane-level source rows, `SUMIFS` scorecards, a month-by-lane comparison and an adjustable alert multiplier |
-| [One-page decision memo](report/sample/01_insight_memo.pdf) | Summarizes the finding, why it matters and the next operational checks |
-| [Nine SQL analyses](sql/README.md) | Demonstrates analytical joins, CTEs, window functions, rolling periods, percentiles and lane benchmarking |
-| GitHub Actions reports | Runs quality checks and historical weekly reporting; uploads report artifacts |
-| [GitHub lane alert example](https://github.com/VinayReddy-9877/delivery-performance-analytics/issues/1) | Records an automatically flagged lane for follow-up |
+| SP → RJ contributed 17.55% of all late deliveries | Prioritise this route for operational review |
+| Carrier-to-customer time increased by 10.04 days | Investigate transit delays, shipment tracking and carrier capacity |
+| Delays were distributed across multiple sellers | Review route-level operations alongside individual seller performance |
+| Review scores declined as delays increased | Prioritise communication and customer support for delayed orders |
+| Weekly flags occurred frequently under the original rule | Apply volume thresholds and recurring-delay conditions before escalation |
 
-## Excel scorecard preview
+## Dataset
 
-![Excel lane review scorecard with SUMIFS-based KPI calculations and adjustable alert threshold](docs/images/excel_scorecard.png)
+**Source:** [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/olistbr/brazilian-ecommerce/home/)
 
-*The workbook contains lane source data, calculated scorecards, a month-by-lane comparison and an editable alert multiplier. [Open the workbook](report/sample/operations_workbook.xlsx).*
+**Period:** 2016–2018
 
-## How the analysis works
+**Licence:** [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
-```text
-Prepared Olist order + item data
-           |
-           v
-Validate IDs, timestamps, order grain and merchandise totals
-           |
-           v
-Calculate delivery KPIs, state/lane comparisons and monthly trends
-           |
-           +--> PostgreSQL analytical tables + nine SQL analyses
-           |
-           +--> Excel scorecard + charts + one-page memo + HTML report
-           |
-           v
-Historical weekly replay (completed deliveries only)
-           |
-           v
-Compare lane late rates with earlier completed-delivery baseline
-           |
-           +--> Save weekly report artifact
-           +--> Create/update GitHub issue when alert rule is met
-           +--> Publish latest HTML dashboard to GitHub Pages
-```
+The dataset contains anonymised commercial records from multiple Brazilian marketplaces.
 
-### Metric definitions
+| Raw dataset | Records |
+|---|---:|
+| Orders | 99,441 |
+| Order items | 112,650 |
+| Customers | 99,441 |
+| Sellers | 3,095 |
+| Products | 32,951 |
+| Payments | 103,886 |
+| Reviews | 99,224 |
+| Geolocation | 1,000,163 |
+| Product category translations | 71 |
 
-- **Order grain:** each row in `orders_history.csv` represents one order; `order_items.csv` contains its items. Order-level delivery KPIs count each order once.
-- **Late delivery:** actual delivery **calendar date** is later than the estimated delivery **calendar date**. An order must have both dates to enter the assessed-order denominator.
-- **Late-delivery rate:** `late orders / assessed orders`. The included extract has **96,478 orders**, of which **96,470** have assessable delivery outcomes.
-- **Merchandise GMV:** sum of item prices, excluding freight. The order and item totals reconcile to **BRL 0.00** difference.
-- **Shipping lane:** seller state → customer state. Direct lane comparisons use **single-seller orders** so one order has one clear seller origin.
-- **Excess versus benchmark:** `observed late orders − (assessed lane orders × benchmark late rate)`. It is a ranking aid, **not a causal savings forecast**.
+The raw dataset is excluded from version control. Prepared datasets contain cleaned and transformed records derived from the original Olist data.
 
-Seller-level SQL uses distinct `(order_id, seller_id)` pairs to avoid counting multiple items from the same seller as multiple seller orders. Because a multi-seller order can be attributed to multiple participants, seller-attributed counts should not be summed as unique orders. Details are in [docs/method.md](docs/method.md).
+## Data Cleaning and Preparation
 
-## Automated reporting
+Python, Pandas and NumPy were used to prepare the analytical datasets.
 
-There are **two separate workflows**:
+- Checked missing values, duplicate records, primary keys and foreign-key relationships.
+- Converted order timestamps and calculated actual and promised delivery durations.
+- Selected orders marked as delivered with corresponding item records.
+- Aggregated order-item records before joining them to the order-level dataset to prevent double counting.
+- Standardised customer locations, seller locations and product categories.
+- Excluded ambiguous seller routes for multi-seller orders from single-seller route comparisons.
+- Filtered geolocation records using approximate Brazilian geographical bounds and calculated representative ZIP-code coordinates.
+- Estimated straight-line shipping distance using the Haversine formula.
+- Reconciled order-level and item-level merchandise values.
+- Retained missing delivery measurements instead of incorrectly classifying them as on-time deliveries.
 
-**1. Tests and PostgreSQL analysis — [CI workflow](.github/workflows/ci.yml)**  
-On a push or pull request, GitHub Actions starts PostgreSQL 16, installs the Python dependencies, builds analytical tables, runs the Python test suite, executes the nine business queries and uploads a report preview. The local database-enabled run passed **38 tests**, and the hosted CI workflow has also completed successfully.
+### Prepared datasets
 
-**2. Historical weekly lane alerts — [reporting workflow](.github/workflows/weekly_report.yml)**  
-The workflow runs on a Monday schedule or by manual dispatch. It advances a saved historical-week watermark, analyzes **deliveries completed during that week**, and compares lane rates with a same-state baseline calculated from **earlier completed deliveries**. An alert requires **at least 50 completed lane orders** and a late rate **at least twice the prior baseline**. If a lane is flagged, the workflow creates an open GitHub issue or comments on the existing one instead of opening duplicates. It uploads the reports and deploys the latest HTML report through GitHub Pages.
+| File | Grain | Records |
+|---|---|---:|
+| `orders_history.csv` | One row per order | 96,478 |
+| `order_items.csv` | One row per order item | 110,197 |
 
-The hosted replay, issue creation and Pages deployment have been demonstrated. For example, [Issue #1](https://github.com/VinayReddy-9877/delivery-performance-analytics/issues/1) records the historical week of **2017-11-06** for SP → RJ: **89 completed deliveries, 6 late (6.7%)**, or approximately **2.2×** the earlier same-state baseline. The [published dashboard](https://vinayreddy-9877.github.io/delivery-performance-analytics/) shows the most recently published historical reporting week.
+The order-level and item-level merchandise values reconcile with no discrepancy to the nearest cent.
 
-**Important:** this is a replay of **2016–2018 historical data**, not a live order feed or a purchase-time prediction service. Alerts become available after the relevant deliveries have completed.
+## SQL Analysis
 
-## Project structure
+PostgreSQL was used for staging, cleaning, analytical tables, business queries and data reconciliation.
+
+The project contains 16 business analysis queries.
+
+| No. | Analysis |
+|---:|---|
+| 1 | Monthly order growth |
+| 2 | Late-order merchandise value by state |
+| 3 | Same-state and cross-state delivery performance |
+| 4 | Monthly seller ranking |
+| 5 | Rolling 30-day seller performance |
+| 6 | Three consecutive weeks of poor seller performance |
+| 7 | Delivery-time percentiles |
+| 8 | Late-delivery severity |
+| 9 | Monthly excess late deliveries by route |
+| 10 | Delivery performance KPIs |
+| 11 | Priority route delay-period analysis |
+| 12 | Distance-adjusted delivery benchmark |
+| 13 | Seller concentration analysis |
+| 14 | Carrier handoff and transit-time analysis |
+| 15 | Customer review scores by delivery delay |
+| 16 | Order status distribution |
+
+SQL techniques used include joins, common table expressions, conditional aggregation, window functions, ranking, rolling calculations, date functions and percentile calculations.
+
+All 16 queries were executed successfully against a local PostgreSQL database.
+
+See [SQL analysis](sql/04_analysis/).
+
+## Python and Statistical Analysis
+
+Four Jupyter notebooks cover exploratory data analysis, statistical comparisons and business interpretation.
+
+| Notebook | Analysis |
+|---|---|
+| [01 – Late delivery overview](analysis/01_late_delivery_overview.ipynb) | Data profiling, missing values, delivery KPIs and state-level performance |
+| [02 – Lane prioritisation](analysis/02_lane_prioritization.ipynb) | Shipping route comparisons, excess late deliveries and delay-period analysis |
+| [03 – Delivery time and sellers](analysis/03_delivery_time_and_sellers.ipynb) | Distance adjustment, delivery duration, seller concentration and carrier handoff |
+| [04 – Reviews and order status](analysis/04_reviews_and_order_status.ipynb) | Customer satisfaction, delay severity and order status distribution |
+
+Statistical and analytical methods include:
+
+- Descriptive statistics and percentile analysis
+- Wilson confidence intervals for delivery rates
+- Historical benchmark comparisons
+- Distance-adjusted benchmarking
+- Time-series and delivery-duration comparisons
+- Seller concentration analysis
+
+All four notebooks were executed successfully.
+
+## Excel Operations Workbook
+
+The [Excel operations workbook](report/operations_workbook.xlsx) contains seven worksheets for reviewing delivery performance.
+
+| Worksheet | Purpose |
+|---|---|
+| Overview | Delivery KPIs and merchandise value |
+| Lane data | Monthly shipping route data |
+| Lane scorecard | Route performance and benchmark comparisons |
+| Month x lane | Monthly late-delivery rates by route |
+| States | State-level delivery performance |
+| Monthly trend | Historical order and delivery trends |
+| This week | Selected reporting-week metrics |
+
+The workbook uses Excel formulas, SUMIFS, conditional formatting, charts and structured analytical tables. Python generates the workbook from the calculated results.
+
+## Reporting Automation
+
+The reporting scripts generate an Excel workbook, PDF business memo, HTML weekly report, charts and analytical tables for a selected historical reporting week.
+
+### Weekly alert rules
+
+A cross-state shipping route qualifies for escalation when:
+
+- At least 50 deliveries were completed during the week.
+- At least 15 deliveries were late.
+- Its late-delivery rate was at least twice the historical same-state benchmark.
+- The conditions were met for two consecutive weeks.
+
+An alert is generated when the conditions are met for the second consecutive week. No additional alert is generated while the same qualifying streak continues.
+
+Historical benchmarks use information available before the reporting week to avoid using future observations.
+
+### Historical alert backtesting
+
+The original and revised alert rules were evaluated across 42 historical weeks.
+
+| Metric | Original rule | Revised rule |
+|---|---:|---:|
+| Weeks evaluated | 42 | 42 |
+| Weeks with flags or alerts | 34 | 5 |
+| Weeks without flags or alerts | 8 | 37 |
+
+The revised rule generated six route alerts across five weeks.
+
+This reduced the frequency of operational review flags. Alert accuracy and false-positive rates cannot be established without independently labelled delivery incidents.
+
+[Backtesting results](analysis/weekly_alert_backtest.csv)
+
+### Sample weekly report
+
+Reporting week: **12–18 March 2018**
+
+| Metric | Result |
+|---|---:|
+| Completed deliveries | 1,471 |
+| Late deliveries | 182 |
+| Weekly late-delivery rate | 12.37% |
+| Historical same-state benchmark | 3.48% |
+| New route alerts | 1 |
+| Alerted shipping route | SP → RJ |
+| Completed deliveries on alerted route | 93 |
+| Late deliveries on alerted route | 41 |
+| Route late-delivery rate | 44.09% |
+
+### Report outputs
+
+- [Business insight memo — PDF](report/01_insight_memo.pdf)
+- [Operations workbook — Excel](report/operations_workbook.xlsx)
+- [Weekly delivery brief — HTML](report/weekly_brief.html)
+- [Analytical charts](report/figures/)
+- [Supporting analytical tables](report/tables/)
+
+The email automation script prepares weekly alerts with PDF and Excel attachments. Email preview generation was tested locally.
+
+A manually triggered GitHub Actions workflow is included for historical report generation. GitHub Actions execution and actual SMTP delivery have not been tested.
+
+## Project Structure
 
 ```text
 delivery-performance-analytics/
-├── README.md
-├── requirements.txt
-├── run_project.bat
-├── compose.yaml
+├── .github/
+│   └── workflows/
+├── analysis/
+│   ├── 01_late_delivery_overview.ipynb
+│   ├── 02_lane_prioritization.ipynb
+│   ├── 03_delivery_time_and_sellers.ipynb
+│   ├── 04_reviews_and_order_status.ipynb
+│   └── weekly_alert_backtest.csv
+├── automation/
+│   ├── backtest.py
+│   ├── send_brief.py
+│   └── weekly_report.py
 ├── data/
-│   ├── prepared/                # Historical order and item extracts
-│   └── incoming/examples/       # Synthetic insert and correction examples
+│   ├── raw/
+│   └── prepared/
+├── report/
+│   ├── figures/
+│   ├── tables/
+│   ├── 01_insight_memo.pdf
+│   ├── operations_workbook.xlsx
+│   └── weekly_brief.html
+├── scripts/
 ├── sql/
-│   ├── 01_staging/              # Source views
-│   ├── 02_cleaning/             # Cleaned order view
-│   ├── 03_marts/                # Fact orders and seller scorecard
-│   ├── 04_analysis/             # Nine business queries
-│   └── 05_quality/              # Reconciliation SQL
-├── src/delivery_analytics/      # Data, analysis, reports, refresh and CLI
-├── report/sample/              # Curated Excel, HTML, PDF and figures
-├── docs/images/                 # Dashboard, workbook and automation screenshots
-├── scripts/                    # Raw preparation and GitHub issue updates
-├── tests/                      # Business-rule, report, batch and SQL tests
-├── automation/README.md        # Workflow and refresh explanation
-├── docs/method.md              # Metric definitions and sensitivity tests
-└── .github/workflows/          # CI and weekly historical replay
+│   ├── 01_staging/
+│   ├── 02_cleaning/
+│   ├── 03_marts/
+│   ├── 04_analysis/
+│   └── 05_quality/
+├── tests/
+├── .gitignore
+├── README.md
+└── requirements.txt
 ```
 
-## Run locally (Windows / PowerShell)
+## How to Run the Project
 
-**Requirements:** Python 3.12. Docker Desktop is needed only for the PostgreSQL path.
+The project was developed and tested using Python 3.10.8, PostgreSQL 18.4 and VS Code on Windows.
+
+### 1. Install dependencies
+
+Run the following commands from the project directory using PowerShell.
 
 ```powershell
-# From the repository folder
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-
-# Python tests and a new report
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m src.delivery_analytics.cli build
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-You can also run `run_project.bat`. Each normal build creates its own folder under `report/runs/`; older published reports are not overwritten.
+### 2. Prepare the dataset
 
-### PostgreSQL and all SQL checks
+Download the original nine CSV files from Kaggle and extract them into `data/raw/`.
+
+Generate the prepared datasets:
 
 ```powershell
-docker compose up -d
-$env:DATABASE_URL = "postgresql://olist:olist@localhost:5433/olist"
+python -m scripts.prepare_olist --raw data/raw --out data/prepared
+```
 
-.\.venv\Scripts\python.exe -m src.delivery_analytics.cli build --postgres
-.\.venv\Scripts\python.exe -m src.delivery_analytics.cli sql-check
+This regenerates the prepared CSV files. Skip this step if the prepared datasets are already available and do not need updating.
 
+### 3. Generate weekly reports
+
+```powershell
+python -m automation.weekly_report --week 2018-03-12 --out report/runs/sample
+```
+
+The output directory must not already exist.
+
+### 4. Run PostgreSQL analysis
+
+Create a dedicated PostgreSQL database named `olist_delivery`.
+
+Set the database connection URL in the current PowerShell session without storing the password in project files.
+
+```powershell
+$password = Read-Host "Enter PostgreSQL password" -AsSecureString
+$plain = [System.Net.NetworkCredential]::new("", $password).Password
+$encoded = [uri]::EscapeDataString($plain)
+$env:DATABASE_URL = "postgresql://postgres:${encoded}@localhost:5432/olist_delivery"
+Remove-Variable password, plain, encoded
+```
+
+Generate reports and execute the SQL queries:
+
+```powershell
+python -m automation.weekly_report --week 2018-03-12 --out report/runs/sql_review --postgres
+```
+
+Use a dedicated project database because the database preparation process rebuilds project tables.
+
+### 5. Run historical alert backtesting
+
+```powershell
+python -m automation.backtest
+```
+
+The results are saved to `analysis/weekly_alert_backtest.csv`.
+
+### 6. Generate an email preview
+
+```powershell
+python -m automation.send_brief report/runs/sample --preview report/runs/sample/weekly_email.eml
+```
+
+Preview mode does not send an email or require SMTP credentials.
+
+### 7. Run Jupyter notebooks
+
+Install the notebook kernel if required:
+
+```powershell
+python -m pip install ipykernel
+```
+
+Open the notebooks in VS Code with the Jupyter extension and select the project virtual environment as the kernel.
+
+### 8. Run automated tests
+
+For Python tests:
+
+```powershell
+python -m pytest -q
+```
+
+For the complete test suite, including PostgreSQL validation, configure `DATABASE_URL` and run:
+
+```powershell
 $env:RUN_DB_TESTS = "1"
-.\.venv\Scripts\python.exe -m pytest -q
+python -m pytest -q
 ```
 
-The PostgreSQL service uses **PostgreSQL 16**, exposed as `localhost:5433`. The verified local results were **96,478 fact orders, nine SQL analyses executed and 38 tests passed**.
+## Testing and Validation
 
-### Run a historical reporting week
+The complete automated test suite passed locally, including PostgreSQL validation.
 
-```powershell
-.\.venv\Scripts\python.exe -m src.delivery_analytics.cli replay --next
+```text
+35 passed in 80.19s
 ```
 
-Output is written under `report/weekly/<week-start>/`. The watermark records the last completed historical replay week.
+Validation covers:
 
-### Try an incremental data refresh
+- Data quality and merchandise value reconciliation
+- Delivery KPI calculations
+- Historical benchmark calculations
+- Alert timing and escalation conditions
+- Delay-period analysis
+- Python and PostgreSQL result consistency
+- Excel formulas and missing-value handling
+- Report generation
 
-```powershell
-# Synthetic demonstration: one new order and then a correction
-.\.venv\Scripts\python.exe -m src.delivery_analytics.cli refresh --batch data/incoming/examples/new_order
-.\.venv\Scripts\python.exe -m src.delivery_analytics.cli refresh --batch data/incoming/examples/correction
-```
+## Tools and Technologies
 
-The refresh validates compatible CSV batches, inserts new orders, replaces corrected order records, checks item-level GMV and prevents unchanged batches from being applied twice. It saves new versioned reports under `report/refreshes/` and retains previous reports. **The example records are synthetic and are not part of the published historical findings.**
+| Tool | Application |
+|---|---|
+| Python | Data preparation, analysis and report automation |
+| Pandas | Data cleaning, joins, grouping and transformation |
+| NumPy | Numerical calculations and distance estimation |
+| PostgreSQL | Analytical queries and data reconciliation |
+| Excel | Operational reporting, formulas and charts |
+| Jupyter Notebook | Exploratory and statistical analysis |
+| Matplotlib | Data visualisation |
+| XlsxWriter | Automated Excel workbook generation |
+| ReportLab | PDF business memo generation |
+| Pytest | Automated testing |
+| GitHub Actions | Historical report generation workflow |
 
-For your own data, follow the exact input contract in [data/README.md](data/README.md). This pipeline does **not** automatically interpret unrelated CSV datasets.
+## Limitations
 
-## Data source and reproducibility
+- The dataset contains historical records from 2016–2018 and does not represent current delivery performance.
+- Estimated shipping distances are straight-line distances, not actual road or carrier-route distances.
+- Multi-seller orders cannot always be assigned to a single seller-to-customer shipping route.
+- Merchandise value represents item prices excluding freight charges. Merchandise value associated with late deliveries is not a confirmed financial loss.
+- Excess late deliveries are benchmark-based estimates, not proven preventable delays or achieved business savings.
+- Carrier handoff timestamps identify where additional time occurred but do not establish the cause of delays.
+- Customer review comparisons identify associations rather than causal relationships.
+- Weekly alerts monitor completed deliveries and are not predictions of future delivery delays.
 
-The project uses the [Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). The committed `data/prepared/` extracts support the demonstrated historical analysis, but they are **not the complete nine-table Olist release**.
+## Data Attribution
 
-To prepare a separate dataset from the original nine downloaded CSVs:
+This is an independent portfolio project based on the publicly available Brazilian E-Commerce Public Dataset by Olist.
 
-```powershell
-.\.venv\Scripts\python.exe -m scripts.prepare_olist --raw data/raw --out data/generated
-```
+The original dataset is credited to Olist and distributed under the CC BY-NC-SA 4.0 licence. Prepared datasets contain modifications derived from the original data and remain subject to the applicable licence conditions.
 
-The script checks for all nine source files, constructs order/item extracts, joins customer and seller locations, and estimates straight-line distances from ZIP-prefix coordinates. Payment and review files are checked but are **not joined into the reporting grain**. The generated output should be validated separately before replacing any published results; this full raw-data path has not yet been verified against the original nine tables in this repository.
-
-## Testing and reliability
-
-The tests cover metric calculations, delivery-week timing, missing-month Excel behavior, batch corrections, duplicate batch prevention, report integrity, SQL business rules and Python/PostgreSQL parity. Data-quality checks prevent invalid order identifiers, inconsistent merchandise totals and malformed updates from being silently published.
-
-- **38/38 local tests passed** with PostgreSQL enabled.
-- **Nine PostgreSQL business queries executed** successfully on the local database.
-- **Hosted GitHub Actions CI and historical replay passed**, and a lane alert issue and Pages deployment were created.
-
-See [CI runs](https://github.com/VinayReddy-9877/delivery-performance-analytics/actions/workflows/ci.yml) and [weekly workflow runs](https://github.com/VinayReddy-9877/delivery-performance-analytics/actions/workflows/weekly_report.yml) for the hosted execution history.
-
-## Limitations and next steps
-
-This analysis describes a historical, primarily delivered-order extract. It does not measure all never-delivered or cancelled orders in the full Olist dataset. The data does not support a complete seller-handoff versus carrier-transit decomposition or a reliable review-score impact analysis in this project. Same-state routes are not distance-matched controls for cross-state routes, so the benchmark differences should not be interpreted as causal effects or expected savings. A real operational deployment would need a current order feed, carrier tracking data, monitoring of input freshness and evaluation of interventions.
-
-## License and attribution
-
-Project code is released under the [MIT License](LICENSE). The Olist dataset is separately licensed under **CC BY-NC-SA 4.0**; derived data and reports have their own attribution and reuse conditions. See [DATA_LICENSE.md](DATA_LICENSE.md). No affiliation with Olist is implied.
-
+This project was not commissioned by or developed in partnership with Olist.

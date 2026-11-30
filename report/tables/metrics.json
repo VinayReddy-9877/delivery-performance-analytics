@@ -1,0 +1,9 @@
+{
+  "total_orders": 96478,
+  "assessed_orders": 96470,
+  "late_orders": 6534,
+  "late_rate": 0.06773090079817559,
+  "gmv_brl": 13221498.11,
+  "late_gmv_brl": 985924.34,
+  "unassessed_in_extract": 8
+}
